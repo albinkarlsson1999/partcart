@@ -17,9 +17,15 @@ app.get('/api/parts', (req, res) => {
 
 app.post('/api/parts', (req, res) => {
     const {name, symbol, order_quantity} = req.body ?? {};
+    const quantity = order_quantity ?? 1;
     if (!name) {
         return res.status(400).json({"error": "Name is required"});
     }
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        return res.status(400).json({"error": "quantity is required"});
+    }
+
     const result = db
         .prepare('INSERT INTO parts(name, symbol, order_quantity) VALUES (?,?,?)')
         .run(name, symbol ?? null, order_quantity ?? 1);
@@ -39,6 +45,11 @@ app.get('/api/parts/:id', (req, res) => {
     }
     res.json(part);
 })
+
+app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(err.status ?? 500).json({ error: 'Something went wrong' });
+});
 
 app.listen(port, (error) => {
     if (error) throw error;
